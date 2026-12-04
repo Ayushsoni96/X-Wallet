@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Mini App Login</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Web3Auth Modal SDK (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@web3auth/modal@9/dist/modal.umd.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0d0d12;
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #171721;
+      border: 1px solid #2a2a38;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p { color: #9ca3af; font-size: 14px; margin: 0 0 20px; }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #3b82f6;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    button.logout { background: #ef4444; display: none; }
+    .box {
+      background: #0d0d12;
+      border: 1px solid #2a2a38;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      word-break: break-all;
+      color: #a7f3d0;
+      display: none;
+      margin-top: 14px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title">Welcome</h2>
+    <p id="status">Loading auth...</p>
+    <button id="loginBtn" disabled>Connect Email / Wallet</button>
+    <button id="logoutBtn" class="logout">Disconnect</button>
+    <div id="infoBox" class="box"></div>
+  </div>
+
+  <script>
+    const CLIENT_ID = "BDrNpyVxwAPeQdF79EEzee2nhx4WZVXo777GgUtPshvzl46KVyobY9Otu4Jm7oTqdfeS9m2PvAlhypb4tmkZE"; // Apni Client ID yahan paste karo
+    const tg = window.Telegram?.WebApp;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById("title").innerText = `Hi, ${user.first_name}`;
+      }
+    }
+
+    let web3auth = null;
+    const statusEl = document.getElementById("status");
+    const loginBtn = document.getElementById("loginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const infoBox = document.getElementById("infoBox");
+
+    async function init() {
+      try {
+        const { Web3Auth } = window.Modal;
+        web3auth = new Web3Auth({
+          clientId: CLIENT_ID,
+          web3AuthNetwork: "sapphire_devnet", // Devnet testing ke liye
+          uxMode: "redirect", // Telegram Mini App ke liye best
+          chainConfig: {
+            chainNamespace: "eip155",
+            chainId: "0x1", // Ethereum Mainnet (ya apna EVM chainId daalo)
+            rpcTarget: "https://rpc.ankr.com/eth",
+          },
+        });
+
+        await web3auth.initModal();
+        statusEl.innerText = "Login ke liye ready hai";
+        loginBtn.disabled = false;
+
+        if (web3auth.connected) {
+          await showUserDetails();
+        }
+      } catch (err) {
+        statusEl.innerText = "Init Error: " + err.message;
+      }
+    }
+
+    async function showUserDetails() {
+      const provider = web3auth.provider;
+      const accounts = await provider.request({ method: "eth_accounts" });
+      const userInfo = await web3auth.getUserInfo();
+      const tgUserId = tg?.initDataUnsafe?.user?.id || "Browser Test";
+
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "block";
+      statusEl.innerText = "Connected successfully!";
+      infoBox.style.display = "block";
+      infoBox.innerHTML = `
+        <b>Telegram ID:</b> ${tgUserId}<br><br>
+        <b>Wallet Address:</b> ${accounts[0] || "N/A"}<br><br>
+        <b>Email:</b> ${userInfo.email || "External Wallet"}
+      `;
+    }
+
+    loginBtn.onclick = async () => {
+      try {
+        statusEl.innerText = "Opening login...";
+        await web3auth.connect();
+        await showUserDetails();
+      } catch (err) {
+        statusEl.innerText = "Login cancelled ya error: " + err.message;
+      }
+    };
+
+    logoutBtn.onclick = async () => {
+      await web3auth.logout();
+      loginBtn.style.display = "block";
+      logoutBtn.style.display = "none";
+      infoBox.style.display = "none";
+      statusEl.innerText = "Disconnected";
+    };
+
+    init();
+  </script>
+</body>
+</html>
