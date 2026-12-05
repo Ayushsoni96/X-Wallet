@@ -28,7 +28,7 @@
       text-align: center;
     }
     h2 { margin: 0 0 8px; font-size: 20px; }
-    p { color: #9ca3af; font-size: 14px; margin: 0 0 20px; }
+    p { color: #9ca3af; font-size: 14px; margin: 0 0 20px; word-break: break-word; }
     button {
       width: 100%;
       padding: 14px;
@@ -60,16 +60,14 @@
 <body>
   <div class="card">
     <h2 id="title">Welcome</h2>
-    <p id="status">Loading auth...</p>
+    <p id="status">Step 1: Loading SDK...</p>
     <button id="loginBtn" disabled>Connect Email / Wallet</button>
     <button id="logoutBtn" class="logout">Disconnect</button>
     <div id="infoBox" class="box"></div>
   </div>
 
   <script type="module">
-    import { Web3Auth, WEB3AUTH_NETWORK } from "https://esm.sh/@web3auth/modal@10";
-
-    const CLIENT_ID = "BDrNpyVxwAPeQdF79EEzee2nhx4WZVXo777GgUtPshvzl46KVyobY9Otu4Jm7oTqdfeS9m2PvAlhypb4tmkZE";
+    const CLIENT_ID = "BDrNpyVxwAPeQdF79EEzee2nhx4WZVXo777GgUtPshvzl46KVyobY9Otu4Jm7oTqdfeS9m2PvAlhypb4tmkZE"; // Apna full Client ID yahan rakho
     const tg = window.Telegram?.WebApp;
 
     if (tg) {
@@ -88,14 +86,34 @@
 
     let web3auth = null;
 
+    function withTimeout(promise, ms = 8000, label = "Operation") {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms)
+        ),
+      ]);
+    }
+
     async function init() {
       try {
+        statusEl.innerText = "Step 1: Importing SDK...";
+        const mod = await withTimeout(
+          import("https://esm.sh/@web3auth/modal@10"),
+          10000,
+          "SDK import"
+        );
+
+        const { Web3Auth, WEB3AUTH_NETWORK } = mod;
+
+        statusEl.innerText = "Step 2: Initializing Web3Auth...";
         web3auth = new Web3Auth({
           clientId: CLIENT_ID,
           web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
         });
 
-        await web3auth.init();
+        await withTimeout(web3auth.init(), 10000, "web3auth.init()");
+
         statusEl.innerText = "Ready to connect";
         loginBtn.disabled = false;
 
@@ -103,7 +121,7 @@
           await showUserDetails();
         }
       } catch (err) {
-        statusEl.innerText = "Init Error: " + (err?.message || err);
+        statusEl.innerText = "Error: " + (err?.message || err);
       }
     }
 
@@ -132,7 +150,7 @@
           await showUserDetails();
         }
       } catch (err) {
-        statusEl.innerText = "Login cancelled or error: " + (err?.message || err);
+        statusEl.innerText = "Login error: " + (err?.message || err);
       }
     };
 
