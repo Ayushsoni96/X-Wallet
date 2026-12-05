@@ -86,7 +86,7 @@
 
     let web3auth = null;
 
-    function withTimeout(promise, ms = 8000, label = "Operation") {
+    function withTimeout(promise, ms = 10000, label = "Operation") {
       return Promise.race([
         promise,
         new Promise((_, reject) =>
@@ -99,8 +99,8 @@
       try {
         statusEl.innerText = "Step 1: Importing SDK...";
         const mod = await withTimeout(
-          import("https://esm.sh/@web3auth/modal@10"),
-          10000,
+          import("https://cdn.jsdelivr.net/npm/@web3auth/modal@10/+esm"),
+          12000,
           "SDK import"
         );
 
@@ -112,7 +112,7 @@
           web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
         });
 
-        await withTimeout(web3auth.init(), 10000, "web3auth.init()");
+        await withTimeout(web3auth.init(), 12000, "web3auth.init()");
 
         statusEl.innerText = "Ready to connect";
         loginBtn.disabled = false;
