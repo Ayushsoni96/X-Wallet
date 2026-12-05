@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Telegram Mini App Login</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@web3auth/ethereum-provider@9/dist/ethereumProvider.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@web3auth/modal@9/dist/modal.umd.min.js"></script>
   <style>
     body {
       margin: 0;
@@ -68,8 +66,10 @@
     <div id="infoBox" class="box"></div>
   </div>
 
-  <script>
-    const CLIENT_ID = "BDrNpyVxwAPeQdF79EEzee2nhx4WZVXo777GgUtPshvzl46KVyobY9Otu4Jm7oTqdfeS9m2PvAlhypb4tmkZE";
+  <script type="module">
+    import { Web3Auth, WEB3AUTH_NETWORK } from "https://esm.sh/@web3auth/modal@10";
+
+    const CLIENT_ID = "YOUR_CLIENT_ID_HERE";
     const tg = window.Telegram?.WebApp;
 
     if (tg) {
@@ -81,39 +81,21 @@
       }
     }
 
-    let web3auth = null;
     const statusEl = document.getElementById("status");
     const loginBtn = document.getElementById("loginBtn");
     const logoutBtn = document.getElementById("logoutBtn");
     const infoBox = document.getElementById("infoBox");
 
+    let web3auth = null;
+
     async function init() {
       try {
-        const { Web3Auth } = window.Modal;
-        const { EthereumPrivateKeyProvider } = window.EthereumProvider;
-
-        const chainConfig = {
-          chainNamespace: "eip155",
-          chainId: "0x1",
-          rpcTarget: "https://rpc.ankr.com/eth",
-          displayName: "Ethereum Mainnet",
-          blockExplorerUrl: "https://etherscan.io",
-          ticker: "ETH",
-          tickerName: "Ethereum",
-        };
-
-        const privateKeyProvider = new EthereumPrivateKeyProvider({
-          config: { chainConfig },
-        });
-
         web3auth = new Web3Auth({
           clientId: CLIENT_ID,
-          web3AuthNetwork: "sapphire_devnet",
-          uxMode: "redirect",
-          privateKeyProvider,
+          web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
         });
 
-        await web3auth.initModal();
+        await web3auth.init();
         statusEl.innerText = "Ready to connect";
         loginBtn.disabled = false;
 
